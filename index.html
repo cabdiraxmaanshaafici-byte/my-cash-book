@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Xisaabiyaha Faa'iidada</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone/babel.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#050D18; font-family:'DM Sans','Inter','Segoe UI',sans-serif; }
+  input, select, textarea { font-family: inherit; }
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-track { background:#050D18; }
+  ::-webkit-scrollbar-thumb { background:#0E2035; border-radius:4px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="error-box" style="display:none;position:fixed;inset:0;background:#1a0707;color:#FF5C5C;padding:20px;font-family:monospace;font-size:13px;white-space:pre-wrap;z-index:9999;overflow:auto;"></div>
+<script>
+window.onerror = function(msg, url, line, col, error) {
+  var box = document.getElementById('error-box');
+  box.style.display = 'block';
+  box.textContent = 'KHALAD:\n' + msg + '\nLine: ' + line + '\n\n' + (error && error.stack ? error.stack : '');
+  return false;
+};
+</script>
+<script type="text/babel">
+const { useState, useMemo, useEffect } = React;
+
+const C = {
+  bg:"#050D18", surface:"#071422", card:"#0A1D30",
+  accent:"#38BDF8", accentDim:"#38BDF815",
+  danger:"#F87171", dangerDim:"#F8717115",
+  gold:"#FBBF24", goldDim:"#FBBF2415",
+  text:"#E2EDF8", muted:"#3E6080", border:"#0E2035",
+};
+
+const MONTHS_FULL = ["Janaayo","Febraayo","Maarso","Abriil","May","Juun","Luuliyo","Ogosto","Sebteembar","Oktoobar","Noofembar","Disembar"];
+
+const fmtSH  = (n) => (n<0?"-":"")+Math.abs(Number(n)).toLocaleString("so-SO")+" SH";
+const fmtUSD = (n) => (n<0?"-$":"$")+Math.abs(Number(n)).toFixed(2);
+const clr    = (n) => n>0?C.accent:n<0?C.danger:C.muted;
+const dimBg  = (n) => n>0?C.accentDim:n<0?C.dangerDim:C.card;
+
+const inp = (extra={}) => ({
+  width:"100%",boxSizing:"border-box",background:C.bg,
+  border:`1px solid ${C.border}`,borderRadius:10,padding:"9px 12px",
+  color:C.text,fontSize:15,outline:"none",...extra,
+});
+const navBtn = (active) => ({
+  flex:1,padding:"10px 0",border:"none",cursor:"pointer",
+  fontWeight:700,fontSize:13,borderRadius:10,
+  background:active?C.accent:"transparent",
+  color:active?"#000":C.muted,
+});
+
+function RowItem({x,onDelete,onEdit}) {
+  const [asking,setAsking] = useState(false);
+  const faa=x.faaIido, pos=faa>0, neg=faa<0;
+  const bg      = pos?"#031220":neg?"#180808":"#071220";
+  const bdr     = pos?"#0d2a40":neg?"#3a0d0d":C.border;
+  const nameClr = pos?"#38BDF8":neg?"#F87171":C.muted;
+  const numClr  = pos?"#7dd3fc":neg?"#fca5a5":"#7ea8c4";
+  const sepClr  = pos?"#0e2a40":neg?"#3a1212":"#0E2035";
+  const timeClr = pos?"#38BDF833":neg?"#F8717133":"#3E608055";
+  const d = new Date(x.date);
+  const timeStr = `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  return (
+    <div style={{marginBottom:6}}>
+      <div style={{background:bg,border:`1px solid ${bdr}`,borderRadius:asking?"10px 10px 0 0":10,padding:"10px 12px",display:"flex",alignItems:"center",gap:6}}>
+        <div style={{flex:1,minWidth:0,fontFamily:"'Courier New',monospace",fontSize:13,fontWeight:700,display:"flex",alignItems:"center",overflow:"hidden"}}>
+          <span style={{color:nameClr,marginRight:6,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:"30%",flexShrink:1}}>{x.magac}</span>
+          <span style={{color:sepClr,marginRight:6,flexShrink:0}}>|</span>
+          <span style={{color:numClr,marginRight:6,flexShrink:0,whiteSpace:"nowrap"}}>Lcg {x.lacag}</span>
+          <span style={{color:sepClr,marginRight:6,flexShrink:0}}>|</span>
+          <span style={{color:numClr,marginRight:6,flexShrink:0,whiteSpace:"nowrap"}}>Lf {x.lafaha}</span>
+          <span style={{color:sepClr,marginRight:6,flexShrink:0}}>|</span>
+          <span style={{color:"#FFB870",flexShrink:0,whiteSpace:"nowrap"}}>Dl {x.daliifari}</span>
+        </div>
+        <span style={{color:timeClr,fontSize:11,flexShrink:0,fontFamily:"'Courier New',monospace",marginLeft:4,whiteSpace:"nowrap"}}>{timeStr}</span>
+        {onEdit&&<button onClick={()=>onEdit(x)} style={{background:"transparent",border:`1px solid ${bdr}`,borderRadius:7,padding:"3px 7px",color:C.muted,fontSize:11,cursor:"pointer",flexShrink:0}}>✏️</button>}
+        {onDelete&&<button onClick={()=>setAsking(true)} style={{background:"transparent",border:`1px solid ${bdr}`,borderRadius:7,padding:"3px 8px",color:C.muted,fontSize:11,cursor:"pointer",flexShrink:0}}>✕</button>}
+      </div>
+      {asking&&(
+        <div style={{background:C.dangerDim,border:`1px solid ${C.danger}55`,borderTop:"none",borderRadius:"0 0 10px 10px",padding:"10px 14px",display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
+          <span style={{fontSize:13,color:C.danger,fontWeight:600}}>⚠️ Hubiisaa in la tiro?</span>
+          <div style={{display:"flex",gap:6}}>
+            <button onClick={()=>setAsking(false)} style={{background:"transparent",border:`1px solid ${C.border}`,borderRadius:7,padding:"5px 12px",color:C.muted,fontSize:12,cursor:"pointer",fontWeight:700}}>Maya</button>
+            <button onClick={()=>{setAsking(false);onDelete(x.id);}} style={{background:C.danger,border:"none",borderRadius:7,padding:"5px 12px",color:"#fff",fontSize:12,cursor:"pointer",fontWeight:700}}>Haa, Tir</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DashBox({label,val,color,bg}) {
+  return (
+    <div style={{background:bg,border:`1px solid ${color}33`,borderRadius:10,padding:"10px 8px",textAlign:"center"}}>
+      <div style={{fontSize:10,color:C.muted,marginBottom:4,textTransform:"uppercase",letterSpacing:0.5}}>{label}</div>
+      <div style={{fontSize:13,fontWeight:800,color}}>{val}</div>
+    </div>
+  );
+}
+function Label({n,text}) {
+  return (
+    <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:7}}>
+      <div style={{width:22,height:22,borderRadius:6,background:C.accentDim,border:`1px solid ${C.accent}44`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,fontWeight:800,color:C.accent,flexShrink:0}}>{n}</div>
+      <span style={{fontSize:13,fontWeight:600}}>{text}</span>
+    </div>
+  );
+}
+function PRow({label,val,color}) {
+  return (
+    <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
+      <span style={{fontSize:13,color:C.muted}}>{label}</span>
+      <span style={{fontSize:13,fontWeight:600,color}}>{val}</span>
+    </div>
+  );
+}
+
+function EditModal({item,onSave,onClose}) {
+  const [magac,setMagac]         = useState(item.magac);
+  const [lacag,setLacag]         = useState(String(item.lacag));
+  const [lafaha,setLafaha]       = useState(String(item.lafaha));
+  const [daliifari,setDaliifari] = useState(String(item.daliifari));
+  const save = () => {
+    if(!magac.trim()||isNaN(+lacag)||isNaN(+lafaha)) return;
+    const r=+lacag,c1=+lafaha,c2=+daliifari||0;
+    onSave({...item,magac:magac.trim(),lacag:r,lafaha:c1,daliifari:c2,faaIido:r-c1-c2});
+  };
+  return (
+    <div style={{position:"fixed",inset:0,background:"#000a",zIndex:100,display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
+      <div style={{background:C.surface,borderRadius:"20px 20px 0 0",padding:20,width:"100%",maxWidth:500,border:`1px solid ${C.border}`}}>
+        <div style={{fontSize:14,fontWeight:800,marginBottom:16,display:"flex",justifyContent:"space-between",color:C.text}}>
+          <span>✏️ Wax ka beddel</span>
+          <button onClick={onClose} style={{background:"transparent",border:"none",color:C.muted,fontSize:18,cursor:"pointer"}}>✕</button>
+        </div>
+        <input style={{...inp(),marginBottom:10}} value={magac} onChange={e=>setMagac(e.target.value)} placeholder="Magac"/>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:14}}>
+          <input style={inp({padding:"10px",fontSize:13})} type="number" value={lacag} onChange={e=>setLacag(e.target.value)} placeholder="Lcg"/>
+          <input style={inp({padding:"10px",fontSize:13})} type="number" value={lafaha} onChange={e=>setLafaha(e.target.value)} placeholder="Laf"/>
+          <input style={inp({padding:"10px",fontSize:13})} type="number" value={daliifari} onChange={e=>setDaliifari(e.target.value)} placeholder="Dl"/>
+        </div>
+        <button onClick={save} style={{width:"100%",background:C.accent,color:"#000",border:"none",borderRadius:12,padding:13,fontWeight:800,fontSize:15,cursor:"pointer"}}>Keydi ✓</button>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [screen,setScreen]     = useState(1);
+  const [currency,setCurrency] = useState("SH");
+  const fmt = currency==="USD"?fmtUSD:fmtSH;
+
+  const [magac,setMagac]         = useState("");
+  const [lacag,setLacag]         = useState("");
+  const [lafaha,setLafaha]       = useState("");
+  const [daliifari,setDaliifari] = useState("");
+  const [err,setErr]             = useState("");
+  const [editItem,setEditItem]   = useState(null);
+
+  const [liis,setLiis]       = useState(()=>{try{return JSON.parse(localStorage.getItem("xis_liis")||"[]");}catch{return [];}});
+  const [archive,setArchive] = useState(()=>{try{return JSON.parse(localStorage.getItem("xis_archive")||"[]");}catch{return [];}});
+
+  // Auto-archive notification state
+  const [archiveNotif,setArchiveNotif] = useState(null); // { date, items }
+
+  useEffect(()=>{try{localStorage.setItem("xis_liis",JSON.stringify(liis));}catch{}},[liis]);
+  useEffect(()=>{try{localStorage.setItem("xis_archive",JSON.stringify(archive));}catch{}},[archive]);
+
+  // ── Auto-archive: marka app la furo, hubi haddii malin cusub tahay ──
+  useEffect(()=>{
+    const todayStr = new Date().toISOString().slice(0,10);
+    const lastDate = localStorage.getItem("xis_last_date") || todayStr;
+
+    if(lastDate !== todayStr && liis.length > 0) {
+      // Malin cusub — liiska hore archive ku keydi (already in archive), screen 1 nadiifi
+      // Digniin soo bixi si user uu u download gareeyo
+      setArchiveNotif({ date: lastDate, items: liis });
+      setLiis([]);
+    }
+    localStorage.setItem("xis_last_date", todayStr);
+  }, []);
+
+  // ── Download CSV function ──
+  const downloadArchiveDay = (date, items) => {
+    const header = "Magac,Taariikhda,Lacagta Iibka,Lafaha,Daliifari,Faa'iidada";
+    const rows   = items.map(x=>`"${x.magac}",="${x.date.slice(0,10)}",${x.lacag},${x.lafaha},${x.daliifari},${x.faaIido}`);
+    const totFaa   = items.reduce((a,x)=>a+x.faaIido,0);
+    const totLacag = items.reduce((a,x)=>a+x.lacag,0);
+    const totLaf   = items.reduce((a,x)=>a+x.lafaha,0);
+    const totDl    = items.reduce((a,x)=>a+x.daliifari,0);
+    const sum = ["",`"KOOWAAD",,${totLacag},${totLaf},${totDl},${totFaa}`];
+    const blob = new Blob(["\uFEFF"+[header,...rows,...sum].join("\n")],{type:"text/csv;charset=utf-8;"});
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement("a");
+    a.href=url; a.download=`xisaab-${date}.csv`; a.click();
+    URL.revokeObjectURL(url);
+    setArchiveNotif(null);
+  };
+
+  const today = new Date();
+  const [filterType,setFilterType]   = useState("none");
+  const [filterDay,setFilterDay]     = useState(today.toISOString().slice(0,10));
+  const [filterMonth,setFilterMonth] = useState(today.getMonth());
+  const [filterYear,setFilterYear]   = useState(today.getFullYear());
+
+  const xisaabi = () => {
+    setErr("");
+    if(!magac.trim()||!lacag||isNaN(+lacag)||+lacag<0||!lafaha||isNaN(+lafaha)||+lafaha<0)
+      return setErr("Foomka buuxi.");
+    const r=+lacag,c1=+lafaha,c2=+daliifari||0;
+    const entry={id:Date.now(),date:new Date().toISOString(),magac:magac.trim(),lacag:r,lafaha:c1,daliifari:c2,faaIido:r-c1-c2};
+    setLiis(p=>[entry,...p]);
+    setArchive(p=>[entry,...p]);
+    setMagac("");setLacag("");setLafaha("");setDaliifari("");
+  };
+
+  const kasaar        = (id)=>setLiis(p=>p.filter(x=>x.id!==id));
+  const kasaarArchive = (id)=>{setLiis(p=>p.filter(x=>x.id!==id));setArchive(p=>p.filter(x=>x.id!==id));};
+  const saveEdit = (u)=>{setLiis(p=>p.map(x=>x.id===u.id?u:x));setArchive(p=>p.map(x=>x.id===u.id?u:x));setEditItem(null);};
+
+  const filteredLiis = useMemo(()=>{
+    if(filterType==="none") return [];
+    return archive.filter(x=>{
+      const d=new Date(x.date);
+      if(filterType==="day")   return x.date.slice(0,10)===filterDay;
+      if(filterType==="month") return d.getMonth()===+filterMonth&&d.getFullYear()===+filterYear;
+      return true;
+    });
+  },[archive,filterType,filterDay,filterMonth,filterYear]);
+
+  const filtTotFaa   = filteredLiis.reduce((a,x)=>a+x.faaIido,0);
+  const filtTotLacag = filteredLiis.reduce((a,x)=>a+x.lacag,0);
+  const filtTotLaf   = filteredLiis.reduce((a,x)=>a+x.lafaha,0);
+  const filtTotDl    = filteredLiis.reduce((a,x)=>a+x.daliifari,0);
+
+  const exportCSV = ()=>{
+    const header="Magac,Taariikhda,Lacagta Iibka,Lafaha,Daliifari,Faa'iidada";
+    const rows=filteredLiis.map(x=>`"${x.magac}",="${x.date.slice(0,10)}",${x.lacag},${x.lafaha},${x.daliifari},${x.faaIido}`);
+    const sum=["",`"KOOWAAD",,${filtTotLacag},${filtTotLaf},${filtTotDl},${filtTotFaa}`];
+    const blob=new Blob(["\uFEFF"+[header,...rows,...sum].join("\n")],{type:"text/csv;charset=utf-8;"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download="faa-iidada.csv";a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const totFaa   = liis.reduce((a,x)=>a+x.faaIido,0);
+  const totLacag = liis.reduce((a,x)=>a+x.lacag,0);
+  const years    = Array.from({length:5},(_,i)=>today.getFullYear()-i);
+  const liveFaa  = +lacag - +lafaha - (+daliifari||0);
+
+  return (
+    <div style={{minHeight:"100vh",background:C.bg,color:C.text,paddingBottom:80}}>
+      {editItem&&<EditModal item={editItem} onSave={saveEdit} onClose={()=>setEditItem(null)}/>}
+
+      {/* Auto-archive notification */}
+      {archiveNotif&&(
+        <div style={{position:"fixed",top:0,left:0,right:0,zIndex:50,maxWidth:500,margin:"0 auto"}}>
+          <div style={{background:C.bg,border:`1px solid ${C.gold}`,borderTop:"none",borderRadius:"0 0 16px 16px",padding:"14px 16px",boxShadow:"0 4px 24px #00000055"}}>
+            <div style={{fontSize:12,color:C.gold,fontWeight:700,marginBottom:4}}>📅 Malin cusub — {archiveNotif.date}</div>
+            <div style={{fontSize:13,color:C.muted,marginBottom:12}}>Xogta malinbii hore ({archiveNotif.items.length} shay) waa la keydinayaa. Soo deji CSV-ga hadda.</div>
+            <div style={{display:"flex",gap:8}}>
+              <button onClick={()=>downloadArchiveDay(archiveNotif.date,archiveNotif.items)}
+                style={{flex:1,background:C.gold,color:"#000",border:"none",borderRadius:10,padding:"10px 0",fontWeight:800,fontSize:13,cursor:"pointer"}}>
+                📥 Soo Deji CSV
+              </button>
+              <button onClick={()=>setArchiveNotif(null)}
+                style={{background:"transparent",border:`1px solid ${C.border}`,borderRadius:10,padding:"10px 14px",color:C.muted,fontSize:13,cursor:"pointer"}}>
+                Xir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div style={{background:C.surface,borderBottom:`1px solid ${C.border}`,padding:"14px 16px",display:"flex",alignItems:"center",gap:10}}>
+        <div style={{width:40,height:40,background:C.accent,borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20}}>💰</div>
+        <div style={{flex:1}}>
+          <div style={{fontSize:16,fontWeight:800}}>ZAYLAC APP</div>
+          <div style={{fontSize:10,color:C.muted}}>Lacag · Lafaha · Daliifari</div>
+        </div>
+        <button onClick={()=>setCurrency(c=>c==="SH"?"USD":"SH")} style={{background:C.goldDim,border:`1px solid ${C.gold}44`,borderRadius:8,padding:"4px 10px",color:C.gold,fontSize:11,fontWeight:800,cursor:"pointer"}}>
+          {currency==="SH"?"USD":"SH"}
+        </button>
+      </div>
+
+      <div style={{maxWidth:500,margin:"0 auto",padding:"10px 14px 0"}}>
+        <div style={{display:"flex",gap:6,background:C.surface,borderRadius:12,padding:5,border:`1px solid ${C.border}`,marginBottom:14}}>
+          <button style={navBtn(screen===1)} onClick={()=>setScreen(1)}>➕ Geli Alaab</button>
+          <button style={navBtn(screen===2)} onClick={()=>setScreen(2)}>📊 Warbixinta</button>
+        </div>
+      </div>
+
+      {screen===1&&(
+        <div style={{maxWidth:500,margin:"0 auto",padding:"0 14px"}}>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:10}}>
+            <DashBox label="Faa'iida Guud" val={fmt(totFaa)}   color={clr(totFaa)} bg={dimBg(totFaa)}/>
+            <DashBox label="Lacagta Guud"  val={fmt(totLacag)} color={C.gold}      bg={C.goldDim}/>
+            <DashBox label="Alaab"         val={liis.length}   color={C.accent}    bg={C.accentDim}/>
+          </div>
+
+          <div style={{background:C.surface,borderRadius:14,padding:12,border:`1px solid ${C.border}`,marginBottom:12}}>
+            <div style={{fontSize:10,color:C.muted,letterSpacing:1,textTransform:"uppercase",marginBottom:10}}>➕ Geli shayga cusub</div>
+            <div style={{display:"flex",gap:6,marginBottom:6}}>
+              <div style={{flex:2}}>
+                <div style={{fontSize:10,color:C.muted,marginBottom:3}}>Magaca</div>
+                <input style={inp({padding:"8px 10px",fontSize:13})} placeholder="Sonkor..." value={magac} onChange={e=>setMagac(e.target.value)} onKeyDown={e=>e.key==="Enter"&&xisaabi()}/>
+              </div>
+              <div style={{flex:1}}>
+                <div style={{fontSize:10,color:C.muted,marginBottom:3}}>Lacag</div>
+                <input style={inp({padding:"8px 10px",fontSize:13})} placeholder="SH" type="number" min="0" value={lacag} onChange={e=>setLacag(e.target.value)} onKeyDown={e=>e.key==="Enter"&&xisaabi()}/>
+              </div>
+            </div>
+            <div style={{display:"flex",gap:6,marginBottom:8}}>
+              <div style={{flex:1}}>
+                <div style={{fontSize:10,color:C.muted,marginBottom:3}}>Lafaha</div>
+                <input style={inp({padding:"8px 10px",fontSize:13})} placeholder="SH" type="number" min="0" value={lafaha} onChange={e=>setLafaha(e.target.value)} onKeyDown={e=>e.key==="Enter"&&xisaabi()}/>
+              </div>
+              <div style={{flex:1}}>
+                <div style={{fontSize:10,color:C.gold,marginBottom:3}}>Daliifari</div>
+                <input style={inp({padding:"8px 10px",fontSize:13,borderColor:daliifari?C.gold+"55":C.border})} placeholder="SH" type="number" min="0" value={daliifari} onChange={e=>setDaliifari(e.target.value)} onKeyDown={e=>e.key==="Enter"&&xisaabi()}/>
+              </div>
+            </div>
+
+            {lacag&&lafaha&&!isNaN(+lacag)&&!isNaN(+lafaha)&&(
+              <div style={{background:dimBg(liveFaa),border:`1px solid ${liveFaa>=0?C.accent+"33":C.danger+"33"}`,borderRadius:12,padding:"12px 16px",marginBottom:12}}>
+                <div style={{fontSize:10,color:C.muted,marginBottom:8,letterSpacing:1}}>MUUQAALKA HORUDHAC</div>
+                <PRow label="Lacagta iibka" val={fmt(+lacag)} color={C.accent}/>
+                <PRow label="Lafaha" val={"− "+fmt(+lafaha)} color={C.danger}/>
+                {daliifari&&!isNaN(+daliifari)&&+daliifari>0&&<PRow label="Daliifari" val={"− "+fmt(+daliifari)} color={C.gold}/>}
+                <div style={{height:1,background:C.border,margin:"8px 0"}}/>
+                <div style={{display:"flex",justifyContent:"space-between",fontWeight:800,fontSize:16}}>
+                  <span>Faa'iidada</span>
+                  <span style={{color:clr(liveFaa)}}>{fmt(liveFaa)}</span>
+                </div>
+                {+lacag>0&&<div style={{fontSize:11,color:C.muted,marginTop:4,textAlign:"right"}}>{((liveFaa/+lacag)*100).toFixed(1)}% margin</div>}
+              </div>
+            )}
+
+            {err&&<div style={{background:C.dangerDim,border:`1px solid ${C.danger}`,borderRadius:8,padding:"8px 12px",fontSize:13,color:C.danger,marginBottom:10}}>⚠️ {err}</div>}
+            <button onClick={xisaabi} style={{width:"100%",background:C.accent,color:"#000",border:"none",borderRadius:10,padding:11,fontWeight:800,fontSize:14,cursor:"pointer"}}>Xisaabi ✓</button>
+          </div>
+
+          {liis.length>0?(
+            <>
+              <div style={{fontSize:11,color:C.muted,letterSpacing:1,textTransform:"uppercase",marginBottom:8}}>📋 Liiska — {liis.length}</div>
+              {liis.map(x=><RowItem key={x.id} x={x} onDelete={kasaar} onEdit={setEditItem}/>)}
+            </>
+          ):(
+            <div style={{textAlign:"center",padding:"28px 0",color:C.muted}}>
+              <div style={{fontSize:34,marginBottom:8}}>📊</div>
+              <div style={{fontSize:14}}>Geli alaab kore si aad u aragto faa'iidada</div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {screen===2&&(
+        <div style={{maxWidth:500,margin:"0 auto",padding:"0 14px"}}>
+          <div style={{background:C.surface,borderRadius:14,padding:12,border:`1px solid ${C.border}`,marginBottom:12}}>
+            <div style={{fontSize:11,color:C.muted,letterSpacing:1,textTransform:"uppercase",marginBottom:12}}>🔍 Xulo Muddada</div>
+            <div style={{display:"flex",gap:8,marginBottom:filterType!=="none"?14:0}}>
+              {[["none","Dooro"],["day","Malin"],["month","Bil"]].map(([v,label])=>(
+                <button key={v} onClick={()=>setFilterType(v)} style={{flex:1,padding:"9px 0",borderRadius:10,border:`1px solid ${filterType===v?C.accent:C.border}`,background:filterType===v?C.accentDim:"transparent",color:filterType===v?C.accent:C.muted,fontWeight:700,fontSize:13,cursor:"pointer"}}>{label}</button>
+              ))}
+            </div>
+            {filterType==="day"&&(
+              <div><div style={{fontSize:12,color:C.muted,marginBottom:6}}>📅 Dooro Maalinta</div><input type="date" value={filterDay} onChange={e=>setFilterDay(e.target.value)} style={{...inp(),colorScheme:"dark"}}/></div>
+            )}
+            {filterType==="month"&&(
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                <div><div style={{fontSize:12,color:C.muted,marginBottom:6}}>📆 Bil</div><select value={filterMonth} onChange={e=>setFilterMonth(+e.target.value)} style={{...inp(),appearance:"none"}}>{MONTHS_FULL.map((m,i)=><option key={i} value={i}>{m}</option>)}</select></div>
+                <div><div style={{fontSize:12,color:C.muted,marginBottom:6}}>📅 Sanad</div><select value={filterYear} onChange={e=>setFilterYear(+e.target.value)} style={{...inp(),appearance:"none"}}>{years.map(y=><option key={y} value={y}>{y}</option>)}</select></div>
+              </div>
+            )}
+          </div>
+
+          {filterType!=="none"&&filteredLiis.length>0&&(
+            <button onClick={exportCSV} style={{width:"100%",background:C.goldDim,border:`1px solid ${C.gold}55`,borderRadius:12,padding:13,color:C.gold,fontWeight:800,fontSize:14,cursor:"pointer",marginBottom:14}}>
+              📥 Export CSV — {filteredLiis.length} shay
+            </button>
+          )}
+
+          {filterType==="none"&&(
+            <div style={{textAlign:"center",padding:"36px 0",color:C.muted}}>
+              <div style={{fontSize:38,marginBottom:10}}>📅</div>
+              <div style={{fontSize:15,fontWeight:600,marginBottom:6}}>Dooro Malin ama Bil</div>
+              <div style={{fontSize:13}}>Taabo "Malin" ama "Bil" si aad u aragto warbixinta</div>
+            </div>
+          )}
+
+          {filterType!=="none"&&filteredLiis.length>0&&(
+            <>
+              <div style={{background:C.surface,borderRadius:16,border:`1px solid ${C.border}`,padding:16,marginBottom:14}}>
+                <div style={{fontSize:11,color:C.muted,letterSpacing:1,textTransform:"uppercase",marginBottom:12}}>📊 Koowaad</div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                  <DashBox label="Faa'iida"         val={fmt(filtTotFaa)}   color={clr(filtTotFaa)} bg={dimBg(filtTotFaa)}/>
+                  <DashBox label="Lacagta Guud"     val={fmt(filtTotLacag)} color={C.gold}          bg={C.goldDim}/>
+                  <DashBox label="Lafo Baxday"      val={fmt(filtTotLaf)}   color={C.danger}        bg={C.dangerDim}/>
+                  <DashBox label="Daliifari Baxday" val={fmt(filtTotDl)}    color={C.muted}         bg={C.card}/>
+                </div>
+                {filtTotLacag>0&&(
+                  <div style={{marginTop:10,background:C.card,borderRadius:10,padding:"10px 14px",display:"flex",justifyContent:"space-between"}}>
+                    <span style={{fontSize:12,color:C.muted}}>Profit Margin</span>
+                    <span style={{fontSize:14,fontWeight:800,color:clr(filtTotFaa)}}>{((filtTotFaa/filtTotLacag)*100).toFixed(1)}%</span>
+                  </div>
+                )}
+              </div>
+              <div style={{fontSize:11,color:C.muted,letterSpacing:1,textTransform:"uppercase",marginBottom:8}}>📋 Natiijada — {filteredLiis.length}</div>
+              {filteredLiis.map(x=><RowItem key={x.id} x={x} onDelete={kasaarArchive} onEdit={setEditItem}/>)}
+            </>
+          )}
+
+          {filterType!=="none"&&filteredLiis.length===0&&(
+            <div style={{textAlign:"center",padding:"36px 0",color:C.muted}}>
+              <div style={{fontSize:34,marginBottom:8}}>🔍</div>
+              <div style={{fontSize:14}}>Wax xog ah lama helin muddadan</div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
+
